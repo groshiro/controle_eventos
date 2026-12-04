@@ -222,7 +222,7 @@ try {
             $stmt_acessos = $pdo->query("SELECT id, usuario_id, login, nome, ip_acesso, user_agent, data_acesso 
                                          FROM log_acessos 
                                          ORDER BY data_acesso DESC 
-                                         LIMIT 200");
+                                         LIMIT 500");
             $lista_acessos = $stmt_acessos->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             $lista_acessos = [];
@@ -1308,7 +1308,7 @@ try {
             <h3 id="titulo-incidentes">Histórico de Logins e Endereços IP</h3>
 
             <div class="card-info-pagina" style="border-left-color: #17a2b8;">
-                Acessos registrados (últimos 200): 
+                Acessos registrados (últimos 500): 
                 <span style="font-size: 1.4em; color: #007bff; font-weight: 900; margin-left: 5px;">
                     <?php echo count($lista_acessos); ?>
                 </span>
