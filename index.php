@@ -1,5 +1,14 @@
 <?php
 // Arquivo: index.php
+date_default_timezone_set('America/Sao_Paulo');
+$rel_horas    = (int)date('G');
+$rel_minutos  = (int)date('i');
+$rel_segundos = (int)date('s');
+
+$rel_ang_seg  = $rel_segundos * 6;
+$rel_ang_min  = ($rel_minutos * 6) + ($rel_segundos * 0.1);
+$rel_ang_hora = (($rel_horas % 12) * 30) + ($rel_minutos * 0.5);
+$rel_ts_ms    = time() * 1000;
 require_once 'conexao.php'; 
 ?>
 <!DOCTYPE html>
@@ -188,6 +197,87 @@ require_once 'conexao.php';
             background: #ffffff;
             cursor: pointer;
             box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+        }
+
+        /* --- RELÓGIO ANALÓGICO COMPACTO (CANTO INFERIOR DIREITO) --- */
+        .widget-relogio-canto {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.85) 60%, rgba(30, 41, 59, 0.92) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 
+                0 12px 28px rgba(0, 0, 0, 0.55),
+                inset 0 0 14px rgba(0, 123, 255, 0.25);
+            z-index: 99;
+            pointer-events: none;
+        }
+
+        .widget-relogio-canto .numero {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            padding: 5px;
+            transform: rotate(calc(var(--i) * 30deg));
+        }
+
+        .widget-relogio-canto .numero span {
+            display: inline-block;
+            transform: rotate(calc(var(--i) * -30deg));
+        }
+
+        .widget-relogio-canto .centro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: #e02810;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .widget-relogio-canto .ponteiro {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 4px;
+        }
+
+        .widget-relogio-canto .ponteiro-hora {
+            width: 3.5px;
+            height: 26px;
+            background: #ffffff;
+            z-index: 4;
+            transform: translateX(-50%) rotate(<?php echo $rel_ang_hora; ?>deg);
+        }
+
+        .widget-relogio-canto .ponteiro-minuto {
+            width: 2.5px;
+            height: 36px;
+            background: #38bdf8;
+            z-index: 5;
+            transform: translateX(-50%) rotate(<?php echo $rel_ang_min; ?>deg);
+        }
+
+        .widget-relogio-canto .ponteiro-segundo {
+            width: 1.5px;
+            height: 42px;
+            background: #e02810;
+            z-index: 6;
+            transform: translateX(-50%) rotate(<?php echo $rel_ang_seg; ?>deg);
         }
 
         /* --- CARD PRINCIPAL DARK GLASSMORPHISM --- */
@@ -490,6 +580,19 @@ require_once 'conexao.php';
                 margin-top: 50px;
                 padding: 32px 24px 26px;
             }
+            .widget-relogio-canto {
+                width: 82px;
+                height: 82px;
+                bottom: 12px;
+                right: 12px;
+            }
+            .widget-relogio-canto .numero {
+                font-size: 0.55rem;
+                padding: 3px;
+            }
+            .widget-relogio-canto .ponteiro-hora { height: 19px; }
+            .widget-relogio-canto .ponteiro-minuto { height: 26px; }
+            .widget-relogio-canto .ponteiro-segundo { height: 31px; }
         }
     </style>
 </head>
@@ -520,6 +623,20 @@ require_once 'conexao.php';
         </div>
 
         <input type="range" class="volume-range" id="controle-volume" min="0" max="1" step="0.05" value="0.5" title="Volume">
+    </div>
+
+    <!-- RELÓGIO ANALÓGICO COMPACTO (CANTO INFERIOR DIREITO) -->
+    <div class="widget-relogio-canto" title="Horário Oficial (Brasília)">
+        <?php for ($i = 1; $i <= 12; $i++): ?>
+            <div class="numero" style="--i: <?php echo $i; ?>;">
+                <span><?php echo $i; ?></span>
+            </div>
+        <?php endfor; ?>
+
+        <div class="ponteiro ponteiro-hora" id="login-ponteiro-hora"></div>
+        <div class="ponteiro ponteiro-minuto" id="login-ponteiro-minuto"></div>
+        <div class="ponteiro ponteiro-segundo" id="login-ponteiro-segundo"></div>
+        <div class="centro"></div>
     </div>
 
     <!-- CARD CENTRAL -->
@@ -628,6 +745,28 @@ require_once 'conexao.php';
 
     <script>
         lucide.createIcons();
+
+        // --- RELÓGIO ANALÓGICO SINCRONIZADO COM O SERVIDOR ---
+        (function() {
+            const horaServidorInicial = <?php echo $rel_ts_ms; ?>;
+            const diferencaTempo = horaServidorInicial - Date.now();
+
+            function atualizarRelogioLogin() {
+                const agora = new Date(Date.now() + diferencaTempo);
+                const opcoes = { timeZone: 'America/Sao_Paulo', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                const partes = new Intl.DateTimeFormat('pt-BR', opcoes).formatToParts(agora);
+
+                const h = parseInt(partes.find(p => p.type === 'hour').value, 10);
+                const m = parseInt(partes.find(p => p.type === 'minute').value, 10);
+                const s = parseInt(partes.find(p => p.type === 'second').value, 10);
+
+                document.getElementById('login-ponteiro-segundo').style.transform = `translateX(-50%) rotate(${s * 6}deg)`;
+                document.getElementById('login-ponteiro-minuto').style.transform  = `translateX(-50%) rotate(${(m * 6) + (s * 0.1)}deg)`;
+                document.getElementById('login-ponteiro-hora').style.transform    = `translateX(-50%) rotate(${((h % 12) * 30) + (m * 0.5)}deg)`;
+            }
+
+            setInterval(atualizarRelogioLogin, 1000);
+        })();
 
         // --- PLAYER DE MÚSICA COM FADE-IN SUAVE ---
         const audio = document.getElementById('musica-entrada');
