@@ -86,7 +86,8 @@ require_once 'conexao.php';
             background-size: 28px 28px;
             pointer-events: none;
         }
-
+       /*
+        TRECHO DESATIVADO MOMENTANEAMENTE
         /* --- MINI PLAYER DE MÚSICA (DARK GLASS) --- */
         .music-pill {
             position: fixed;
@@ -198,7 +199,7 @@ require_once 'conexao.php';
             cursor: pointer;
             box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
         }
-
+        */
         /* --- RELÓGIO ANALÓGICO COMPACTO (CANTO INFERIOR DIREITO) --- */
         .widget-relogio-canto {
             position: fixed;
@@ -606,7 +607,7 @@ require_once 'conexao.php';
     <audio id="musica-entrada" loop preload="auto">
         <source src="Keane - Somewhere Only We Know.mp3" type="audio/mpeg">
     </audio>
-
+    /*
     <!-- PLAYER DE MÚSICA FLUTUANTE -->
     <div class="music-pill">
         <button type="button" class="btn-audio-toggle" id="btn-audio" onclick="alternarMusica()" title="Tocar / Pausar som">
@@ -624,6 +625,7 @@ require_once 'conexao.php';
 
         <input type="range" class="volume-range" id="controle-volume" min="0" max="1" step="0.05" value="0.5" title="Volume">
     </div>
+    */
 
     <!-- RELÓGIO ANALÓGICO COMPACTO (CANTO INFERIOR DIREITO) -->
     <div class="widget-relogio-canto" title="Horário Oficial (Brasília)">
