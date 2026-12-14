@@ -271,7 +271,7 @@ try {
                 title: { text: "Volume Total de Incidentes", font: { size: 16, color: "#333", family: "Segoe UI" } },
                 number: { font: { size: 34, color: "#007bff", family: "Segoe UI" }, valueformat: ",d" },
                 gauge: {
-                    axis: { range: [0, 40000], tickwidth: 1, tickcolor: "#666" },
+                    axis: { range: [0, 50000], tickwidth: 1, tickcolor: "#666" },
                     bar: { color: "#007bff", thickness: 0.3 },
                     bgcolor: "white",
                     borderwidth: 1,
@@ -931,6 +931,117 @@ try {
         .btn-fechar-modal { background-color: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
         .btn-fechar-modal:hover { background-color: #0056b3; }
 
+        /* MODAL DE CONSULTA DE IP */
+        .btn-ip-badge {
+            background: #e9ecef;
+            color: #0056b3;
+            border: 1px solid #b8daff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: 800;
+            font-size: 0.92em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-ip-badge:hover {
+            background: #007bff;
+            color: #fff;
+            border-color: #007bff;
+            transform: translateY(-1px);
+        }
+
+        .modal-ip-overlay {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(4px);
+            overflow: auto;
+        }
+        .modal-ip-content {
+            background-color: #fff;
+            margin: 8% auto;
+            padding: 24px;
+            border: 3px solid #007bff;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 520px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            text-align: left;
+            position: relative;
+        }
+        .modal-ip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+        .modal-ip-header h4 {
+            margin: 0;
+            color: #0056b3;
+            font-size: 1.3em;
+        }
+        .modal-ip-close {
+            color: #666;
+            font-size: 28px;
+            font-weight: bold;
+            line-height: 1;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        .modal-ip-close:hover {
+            color: #dc3545;
+        }
+        .modal-ip-resumo {
+            background: #f8f9fa;
+            border-left: 4px solid #17a2b8;
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 0.95em;
+            color: #333;
+        }
+        .modal-ip-resultado-api {
+            background: #f4f6f9;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 0.92em;
+            color: #212529;
+            min-height: 60px;
+        }
+        .modal-ip-acoes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        .btn-dnschecker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #17a2b8 0%, #117a8b 100%);
+            color: #fff !important;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9em;
+            transition: 0.2s;
+        }
+        .btn-dnschecker:hover {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            transform: translateY(-1px);
+        }
+
         .btn-atalho-areas {
             display: inline-flex;
             align-items: center;
@@ -1333,15 +1444,29 @@ try {
                             </tr>
                         <?php else: ?>
                             <?php foreach ($lista_acessos as $ac): ?>
+                                <?php
+                                    $ip_exibicao = htmlspecialchars($ac['ip_acesso'] ?? '');
+                                    $nome_exibicao = htmlspecialchars($ac['nome'] ?? '-');
+                                    $login_exibicao = htmlspecialchars($ac['login'] ?? '-');
+                                    $data_exibicao = htmlspecialchars(date('d/m/Y H:i:s', strtotime($ac['data_acesso'])));
+                                ?>
                                 <tr>
                                     <td><?php echo $ac['id']; ?></td>
-                                    <td><?php echo date('d/m/Y H:i:s', strtotime($ac['data_acesso'])); ?></td>
-                                    <td><strong><?php echo htmlspecialchars($ac['login']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($ac['nome'] ?? '-'); ?></td>
+                                    <td><?php echo $data_exibicao; ?></td>
+                                    <td><strong><?php echo $login_exibicao; ?></strong></td>
+                                    <td><?php echo $nome_exibicao; ?></td>
                                     <td>
-                                        <span style="background: #e9ecef; padding: 3px 8px; border-radius: 5px; font-family: monospace; font-weight: bold;">
-                                            <?php echo htmlspecialchars($ac['ip_acesso']); ?>
-                                        </span>
+                                        <button
+                                            type="button"
+                                            class="btn-ip-badge"
+                                            title="Verificar localização e detalhes deste IP"
+                                            onclick="abrirModalIp(
+                                                <?php echo htmlspecialchars(json_encode($ac['ip_acesso'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>,
+                                                <?php echo htmlspecialchars(json_encode(($ac['nome'] ?? '-') . ' (' . ($ac['login'] ?? '-') . ')'), ENT_QUOTES, 'UTF-8'); ?>,
+                                                <?php echo htmlspecialchars(json_encode(date('d/m/Y H:i:s', strtotime($ac['data_acesso']))), ENT_QUOTES, 'UTF-8'); ?>
+                                            )">
+                                            🌐 <?php echo $ip_exibicao; ?>
+                                        </button>
                                     </td>
                                     <td style="font-size: 0.85em; color: #555; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?php echo htmlspecialchars($ac['user_agent'] ?? ''); ?>">
                                         <?php echo htmlspecialchars($ac['user_agent'] ?? '-'); ?>
@@ -1354,6 +1479,33 @@ try {
             </div>
         </div>
     <?php endif; ?>
+
+    <!-- Modal de Consulta de IP (Registro de Acesso) -->
+    <div id="modal-ip" class="modal-ip-overlay" onclick="fecharModalIpPorFundo(event)">
+        <div class="modal-ip-content">
+            <div class="modal-ip-header">
+                <h4>🌐 Verificação de Endereço IP</h4>
+                <button type="button" class="modal-ip-close" onclick="fecharModalIp()" aria-label="Fechar">×</button>
+            </div>
+
+            <div class="modal-ip-resumo">
+                <div><strong>IP:</strong> <span id="modal-ip-valor" style="font-family: monospace; font-size: 1.05em; color: #0056b3;"></span></div>
+                <div><strong>Usuário:</strong> <span id="modal-ip-usuario"></span></div>
+                <div><strong>Data / Hora:</strong> <span id="modal-ip-data"></span></div>
+            </div>
+
+            <div id="modal-ip-resultado-api" class="modal-ip-resultado-api">
+                Consultando informações do IP...
+            </div>
+
+            <div class="modal-ip-acoes">
+                <a id="modal-ip-link-dnschecker" href="#" target="_blank" rel="noopener noreferrer" class="btn-dnschecker">
+                    ↗ Abrir no DNSChecker
+                </a>
+                <button type="button" onclick="fecharModalIp()" class="btn-fechar-modal">Fechar</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal de Erro -->
     <div id="modal-erro" class="modal-erro-overlay">
@@ -1380,6 +1532,86 @@ try {
     </div>
 
     <script>
+        function abrirModalIp(ip, usuario, dataHora) {
+            const ipLimpo = String(ip || '').trim();
+            const modal = document.getElementById('modal-ip');
+            const elIp = document.getElementById('modal-ip-valor');
+            const elUsuario = document.getElementById('modal-ip-usuario');
+            const elData = document.getElementById('modal-ip-data');
+            const elLink = document.getElementById('modal-ip-link-dnschecker');
+            const elApi = document.getElementById('modal-ip-resultado-api');
+
+            elIp.textContent = ipLimpo || '-';
+            elUsuario.textContent = usuario || '-';
+            elData.textContent = dataHora || '-';
+            elLink.href = 'https://dnschecker.org/ip-location.php?ip=' + encodeURIComponent(ipLimpo);
+
+            modal.style.display = 'block';
+            consultarApiIp(ipLimpo, elApi);
+        }
+
+        function fecharModalIp() {
+            document.getElementById('modal-ip').style.display = 'none';
+        }
+
+        function fecharModalIpPorFundo(event) {
+            if (event.target && event.target.id === 'modal-ip') {
+                fecharModalIp();
+            }
+        }
+
+        function isIpPrivadoOuLocal(ip) {
+            if (!ip || ip === 'Desconhecido' || ip === '::1' || ip === 'localhost') return true;
+            return (
+                ip.startsWith('127.') ||
+                ip.startsWith('10.') ||
+                ip.startsWith('192.168.') ||
+                /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip) ||
+                ip.startsWith('fc') ||
+                ip.startsWith('fd') ||
+                ip.startsWith('fe80:')
+            );
+        }
+
+        function consultarApiIp(ip, container) {
+            if (isIpPrivadoOuLocal(ip)) {
+                container.innerHTML = '<strong>Rede Local / Privada:</strong> Este endereço IP não é roteável na internet pública (ex.: loopback ou rede interna). Use o botão <em>Abrir no DNSChecker</em> se precisar testar manualmente.';
+                return;
+            }
+
+            container.innerHTML = '⏳ Consultando geolocalização e operadora...';
+
+            fetch('https://ipwho.is/' + encodeURIComponent(ip))
+                .then(resp => resp.json())
+                .then(data => {
+                    if (!data || data.success === false) {
+                        container.innerHTML = 'Não foi possível obter detalhes automáticos deste IP no momento. Use <strong>Abrir no DNSChecker</strong> para consultar diretamente.';
+                        return;
+                    }
+
+                    const pais = data.country || '-';
+                    const estado = data.region || '-';
+                    const cidade = data.city || '-';
+                    const isp = (data.connection && data.connection.isp) ? data.connection.isp : '-';
+                    const asn = (data.connection && data.connection.asn) ? 'AS' + data.connection.asn : '-';
+
+                    container.innerHTML = `
+                        <div><strong>País / UF / Cidade:</strong> ${pais} / ${estado} / ${cidade}</div>
+                        <div><strong>Operadora / ISP:</strong> ${isp}</div>
+                        <div><strong>ASN:</strong> ${asn}</div>
+                    `;
+                })
+                .catch(() => {
+                    container.innerHTML = 'Falha ao consultar a API pública de IP. Utilize o botão <strong>Abrir no DNSChecker</strong> para abrir a consulta completa.';
+                });
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                fecharModalIp();
+            }
+        });
+
         const loader = document.getElementById('loader-overlay');
         document.getElementById('form-busca').addEventListener('submit', () => loader.style.display = 'flex');
         document.querySelectorAll('.btn-page').forEach(btn => {
