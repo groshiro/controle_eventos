@@ -279,7 +279,7 @@ try {
                     steps: [
                         { range: [0, 5000], color: "rgba(220, 53, 69, 0.25)" },
                         { range: [5001, 15000], color: "rgba(255, 193, 7, 0.3)" },
-                        { range: [15001, 40000], color: "rgba(40, 167, 69, 0.25)" }
+                        { range: [15001, 40000], color: "rgba(40, 167, 69, 0.25)" },
                         { range: [40001, 50000], color: "rgba(34, 139, 34, 0.25)" }
                     ],
                     threshold: {
