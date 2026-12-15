@@ -3,41 +3,43 @@
 
 /**
  * 1. OBTENÇÃO DOS DADOS
- * Prioriza variáveis de ambiente (Render/Docker) e usa os seus dados como fallback.
+ * Lê exclusivamente das variáveis de ambiente configuradas no Render/Docker.
  */
-$host = getenv('DB_HOST') ?: 'dpg-d4rrpu24d50c73b2ia50-a';
-$port = getenv('DB_PORT') ?: '5432';
-$dbname = getenv('DB_NAME') ?: 'claro_7re0';
-$user = getenv('DB_USER') ?: 'usuario';
-$password = getenv('DB_PASSWORD') ?: 'InEB0P4jhfSXIbjEIOD7TJy8ZPcrBB5l';
+$host     = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? '');
+$port     = getenv('DB_PORT') ?: ($_ENV['DB_PORT'] ?? '5432');
+$dbname   = getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? '');
+$user     = getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? '');
+$password = getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? '');
 
-$pdo = null; 
- $status_conexao = "Não conectado"; 
+$pdo = null;
+$status_conexao = "Não conectado";
 
-try {
-    /**
-     * 2. MONTAGEM DO DSN
-     * Removido o comando de MySQL que causava o Fatal Error.
-     */
-    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;sslmode=require";
-    
-    // 3. CRIAÇÃO DA INSTÂNCIA PDO
-    $pdo = new PDO($dsn, $user, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-    ]);
+if ($host === '' || $port === '' || $dbname === '' || $user === '' || $password === '') {
+    error_log("Erro na configuração PostgreSQL: variáveis de ambiente obrigatórias ausentes.");
+    $status_conexao = "❌ Erro de configuração do banco de dados.";
+} else {
+    try {
+        /**
+         * 2. MONTAGEM DO DSN
+         */
+        $dsn = "pgsql:host=$host;port=$port;dbname=$dbname;sslmode=require";
 
-     $status_conexao = "✅ DB CONNECTED!";
+        // 3. CRIAÇÃO DA INSTÂNCIA PDO
+        $pdo = new PDO($dsn, $user, $password, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
 
-} catch (PDOException $e) {
-    $pdo = null;
-    // Registra o erro detalhado nos logs do Render/Docker para você depurar
-    error_log("Erro na conexão PostgreSQL: " . $e->getMessage());
-    
-    // Mensagem simplificada para o usuário final
-    $status_conexao = "❌ Erro técnico ao conectar ao banco de dados.";
+        $status_conexao = "✅ DB CONNECTED!";
+    } catch (PDOException $e) {
+        $pdo = null;
+        // Registra o erro detalhado nos logs do Render/Docker para você depurar
+        error_log("Erro na conexão PostgreSQL: " . $e->getMessage());
+
+        // Mensagem simplificada para o usuário final
+        $status_conexao = "❌ Erro técnico ao conectar ao banco de dados.";
+    }
 }
-
 
 
 
